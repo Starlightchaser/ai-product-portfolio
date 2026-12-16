@@ -1,0 +1,13 @@
+:root {
+  --editorial-background: #fff;
+  --editorial-ink: #111;
+  --editorial-muted: #555;
+  --editorial-border: #333;
+  --editorial-surface: #f1f1f1;
+  --editorial-accent: #c8ff00;
+  --editorial-shadow: 4px 4px 0 #111;
+  --editorial-display: "Archivo Black", "Arial Black", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+  --editorial-sans: "Source Han Sans SC", "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+  --editorial-mono: "IBM Plex Mono", "Cascadia Mono", Consolas, "Liberation Mono", monospace;
+}
+

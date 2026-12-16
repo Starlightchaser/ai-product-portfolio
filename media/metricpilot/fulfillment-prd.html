@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>仓配履约异常分析 · 交互式产品需求</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #182d2a;
+      --muted: #4b625d;
+      --paper: #f5f6f1;
+      --card: #fff;
+      --line: #d9e2da;
+      --accent: #205e50;
+      --accent-deep: #17483e;
+      --mint: #e8f2ec;
+      --warm: #fbf4e8;
+      --warm-line: #e4d4b8;
+      font-family: "Microsoft YaHei UI", "PingFang SC", "Noto Sans CJK SC", sans-serif;
+      font-synthesis: none;
+      scroll-behavior: smooth;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); line-height: 1.65; }
+    h1, h2, h3, h4, p { margin: 0; }
+    button, a { font: inherit; }
+    :focus-visible { outline: 3px solid #b46a34; outline-offset: 4px; }
+    a { color: var(--accent-deep); }
+    button { cursor: pointer; }
+    .wrap { width: min(1180px, calc(100% - 80px)); margin-inline: auto; }
+    .site-header { padding: 20px 0; border-bottom: 1px solid var(--line); }
+    .header-row { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+    .brand { font-size: 15px; font-weight: 750; }
+    .header-row nav { display: flex; flex-wrap: wrap; gap: 12px 26px; }
+    .header-row nav a { text-decoration: none; font-size: 14px; }
+    .header-row nav a:hover { text-decoration: underline; text-underline-offset: 5px; }
+    .hero { display: grid; grid-template-columns: 1.12fr .88fr; gap: 38px; align-items: center; padding: 67px 0 58px; }
+    .kind { color: var(--accent); font-size: 13px; font-weight: 750; margin-bottom: 14px; }
+    h1 { font-size: clamp(35px, 5vw, 65px); font-weight: 780; line-height: 1.16; letter-spacing: -.045em; }
+    .hero-copy { margin-top: 20px; max-width: 510px; color: var(--muted); font-size: 16px; }
+    .jump { display: inline-flex; align-items: center; gap: 11px; border-radius: 9px; margin-top: 24px; padding: 9px 16px; background: var(--accent-deep); color: white; text-decoration: none; font-size: 14px; font-weight: 700; }
+    .jump:hover { background: var(--accent); }
+    .report-sample { padding: 24px 26px; border-radius: 18px; background: var(--accent-deep); color: #fff; }
+    .report-sample header { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; font-size: 14px; }
+    .report-sample .sample-label { color: #d2e6dc; font-size: 12px; }
+    .sample-number { margin: 13px 0 14px; font-size: clamp(29px, 4.4vw, 49px); line-height: 1.2; font-weight: 770; letter-spacing: -.045em; font-variant-numeric: tabular-nums; }
+    .sample-number span { font-size: .64em; font-weight: 520; color: #b9d5ca; }
+    .sample-report { display: grid; gap: 8px; margin: 0; border-top: 1px solid #648e82; padding-top: 14px; font-size: 13px; }
+    .sample-report div { display: grid; grid-template-columns: 4.4em 1fr; gap: 8px; }
+    .sample-report dt { color: #c6ded5; }
+    .sample-report dd { margin: 0; }
+    main section { scroll-margin-top: 22px; }
+    .section { margin-bottom: 58px; }
+    .section-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px 20px; margin-bottom: 16px; }
+    h2 { font-size: clamp(23px, 3vw, 32px); line-height: 1.35; letter-spacing: -.02em; }
+    .section-head p, .small { color: var(--muted); font-size: 13px; }
+    .scope-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .scope-card { border: 1px solid var(--line); border-radius: 13px; padding: 16px 18px; background: var(--card); }
+    .scope-card h3 { font-size: 16px; margin-bottom: 6px; }
+    .scope-card p { color: var(--muted); font-size: 14px; }
+    .scope-note { font-size: 13px; color: var(--muted); margin-top: 12px; }
+    .workflow { border: 1px solid var(--line); border-radius: 18px; padding: 22px; background: var(--card); }
+    .scenarios { display: flex; gap: 7px; flex-wrap: wrap; border: 0; padding: 0; margin: 0 0 13px; }
+    .scenario { border: 1px solid var(--line); background: var(--paper); color: var(--ink); padding: 6px 11px; border-radius: 7px; font-size: 13px; }
+    .scenario[aria-pressed="true"] { border-color: var(--accent-deep); background: var(--accent-deep); color: white; }
+    .scenario-result { border-left: 3px solid #6b9c88; background: var(--mint); padding: 10px 12px; margin: 0 0 16px; font-size: 14px; }
+    .scenario-result strong { display: block; font-size: 13px; margin-bottom: 2px; }
+    .flow-layout { display: grid; grid-template-columns: .95fr 1.26fr 1fr; gap: 28px; }
+    .lane { min-width: 0; position: relative; padding: 12px; background: #f6f8f4; border: 1px solid var(--line); border-radius: 11px; }
+    .lane:not(:last-child)::after { content: "→"; position: absolute; right: -24px; top: 61px; color: var(--accent); font-size: 20px; }
+    .lane h3 { font-size: 13px; margin-bottom: 9px; }
+    .flow-step { width: 100%; position: relative; display: flex; align-items: baseline; justify-content: space-between; gap: 9px; border: 1px solid #d3ddd6; background: var(--card); border-radius: 8px; padding: 8px 10px; color: var(--muted); text-align: left; font-size: 13px; line-height: 1.5; }
+    .flow-step + .flow-step { margin-top: 7px; }
+    .flow-step.on-route { border-color: #78a58f; color: var(--ink); }
+    .flow-step[aria-expanded="true"] { background: var(--mint); border: 2px solid var(--accent); padding: 7px 9px; color: var(--accent-deep); font-weight: 750; }
+    .flow-step:hover { background: #e9f0e9; }
+    .flow-step .open-mark { color: var(--accent); flex: none; }
+    .flow-step[aria-expanded="true"] .open-mark { transform: rotate(90deg); }
+    .branch { margin: 6px 2px; color: var(--muted); font-size: 11px; }
+    .follow-lane { display: grid; grid-template-columns: minmax(160px, 255px) 1fr; align-items: center; gap: 12px; margin-top: 12px; padding: 8px 12px; border: 1px dashed #b9a886; border-radius: 10px; background: var(--warm); }
+    .follow-lane p { font-size: 12px; color: #645735; }
+    .tooltip { position: absolute; pointer-events: none; z-index: 5; width: min(260px, 92vw); padding: 8px 10px; border-radius: 8px; bottom: calc(100% + 6px); left: 6px; background: #1b3932; color: #fff; font-weight: 400; font-size: 12px; line-height: 1.5; opacity: 0; visibility: hidden; }
+    .flow-step:hover + .tooltip, .flow-step:focus-visible + .tooltip { opacity: 1; visibility: visible; }
+    .tooltip span { display: block; }
+    .module-detail { background: var(--paper); border-radius: 12px; margin-top: 16px; padding: 16px 17px; }
+    .module-heading { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 9px; }
+    .module-heading h3 { font-size: 19px; }
+    .module-description { font-size: 13px; color: var(--muted); margin: 3px 0 12px; }
+    .io { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 12px; }
+    .io div { padding: 8px 10px; border: 1px solid var(--line); background: var(--card); border-radius: 7px; }
+    .io dt, .module-detail h4 { font-size: 12px; font-weight: 750; color: var(--accent-deep); }
+    .io dd { font-size: 13px; margin: 2px 0 0; }
+    .subflow { display: flex; flex-wrap: wrap; gap: 6px 14px; list-style: none; padding: 0; margin: 5px 0 11px; }
+    .subflow li { display: flex; align-items: center; gap: 7px; font-size: 12px; }
+    .subflow li:not(:last-child)::after { content: "→"; color: var(--accent); }
+    .rules { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 18px; margin: 5px 0 0; }
+    .rules div { display: grid; grid-template-columns: 4.1em 1fr; gap: 5px; font-size: 13px; }
+    .rules dt { color: var(--accent-deep); font-weight: 700; }
+    .rules dd { margin: 0; }
+    .back-to-flow { display: none; }
+    .acceptance-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    details { border: 1px solid var(--line); border-radius: 10px; background: var(--card); padding: 10px 13px; }
+    summary { cursor: pointer; font-size: 14px; font-weight: 700; }
+    details p { margin: 6px 0 0 14px; color: var(--muted); font-size: 13px; }
+    footer { margin-top: 40px; background: #e9eee7; padding: 17px 0; font-size: 12px; color: var(--muted); }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+    @media (max-width: 850px) {
+      .wrap { width: min(100% - 40px, 1180px); }
+      .hero { gap: 22px; padding: 46px 0; }
+      .scope-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 660px) {
+      .wrap { width: calc(100% - 28px); }
+      .site-header { padding: 13px 0; }
+      .header-row { flex-wrap: wrap; gap: 6px 12px; }
+      .header-row nav { gap: 12px; }
+      .header-row nav a { font-size: 12px; }
+      .hero, .flow-layout, .io, .rules, .acceptance-grid, .follow-lane { grid-template-columns: 1fr; }
+      .hero { padding: 32px 0; gap: 23px; }
+      .section { margin-bottom: 35px; }
+      .workflow { padding: 12px; }
+      .flow-layout { gap: 18px; }
+      .lane:not(:last-child)::after { content: "↓"; top: auto; right: 16px; bottom: -20px; font-size: 15px; }
+      .follow-lane { gap: 7px; }
+      .module-detail { padding: 12px; }
+      .back-to-flow { display: inline-block; margin-top: 9px; font-size: 13px; }
+      .tooltip { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) { :root { scroll-behavior: auto; } }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-row">
+      <span class="brand">仓配履约 · 产品案例</span>
+      <nav aria-label="页面导航">
+        <a href="../../#metricpilot" target="_top">Project ↗</a>
+        <a href="#scope">需求范围</a>
+        <a href="#workflow">交互流程</a>
+        <a href="#acceptance">验收设计</a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="hero" aria-labelledby="title">
+      <div>
+        <p class="kind">匿名作品集 · 产品需求</p>
+        <h1 id="title">仓配履约异常分析</h1>
+        <p class="hero-copy">运营发现准时交运率下降后，需要知道降幅集中在哪个仓、现有证据能解释到哪一步，以及接下来由谁核查。</p>
+        <a class="jump" href="#workflow">查看交互流程 <span aria-hidden="true">↓</span></a>
+      </div>
+      <article class="report-sample" aria-label="分析报告示例">
+        <header><strong>准时交运率</strong><span class="sample-label">虚构示例 · 两个可比周期</span></header>
+        <p class="sample-number">91% <span>→</span> 86%</p>
+        <dl class="sample-report">
+          <div><dt>已确认</dt><dd>整体下降 5 个百分点，降幅主要来自 A 仓。</dd></div>
+          <div><dt>待核查</dt><dd>缺少交接记录，暂无法确认延迟原因。</dd></div>
+          <div><dt>跟进</dt><dd>请仓库负责人核查交接记录后复验。</dd></div>
+        </dl>
+      </article>
+    </section>
+
+    <section class="section" id="scope" aria-labelledby="scope-title">
+      <div class="section-head"><h2 id="scope-title">首期需求与产品取舍</h2><p>产品职责涵盖指标口径、流程设计和验收标准。</p></div>
+      <div class="scope-grid">
+        <article class="scope-card"><h3>值班运营 · 先知道异常</h3><p>定时检查达到条件时，预警和原因排查同时启动。值班人员收到工单后即可认领。</p></article>
+        <article class="scope-card"><h3>分析师 · 按问题决定查多深</h3><p>查数、比较和排查共用同一计算口径。只有需要解释原因时，才查当前作业记录。</p></article>
+        <article class="scope-card"><h3>仓库负责人 · 拿到可核查事项</h3><p>报告列出确认的变化、依据、待查事项和跟进角色。缺记录时可以先交付已核实的结果。</p></article>
+      </div>
+      <p class="scope-note">首期覆盖从订单承诺到足量交给承运方的仓配环节，支持整体和分仓分析。库存调整、排班与异常处置由业务人员办理。</p>
+    </section>
+
+    <section class="section" id="workflow" aria-labelledby="workflow-title">
+      <div class="section-head">
+        <h2 id="workflow-title">业务流程 · 模拟场景</h2>
+        <p>切换场景查看路径。点模块展开子流程，悬停查看输入与输出。</p>
+      </div>
+      <div class="workflow">
+        <fieldset class="scenarios" id="scenarios"><legend class="sr-only">演示场景</legend></fieldset>
+        <div class="scenario-result" id="scenario-result" aria-live="polite"></div>
+        <div class="flow-layout" aria-label="分析主流程">
+          <section class="lane" aria-labelledby="entry-title">
+            <h3 id="entry-title">发起分析</h3>
+            <div id="ask"></div><div class="branch">或由系统主动发现</div><div id="monitor"></div>
+          </section>
+          <section class="lane" aria-labelledby="analysis-title">
+            <h3 id="analysis-title">共用的数据与分析流程</h3>
+            <div id="data"></div><div class="branch">↓ 需比较变化或排查原因</div><div id="diagnosis"></div>
+            <div class="branch">↓ 仍缺依据且具备查证条件，核实后回到归因分析</div><div id="lookup"></div>
+          </section>
+          <section class="lane" aria-labelledby="output-title">
+            <h3 id="output-title">交付结果</h3>
+            <div id="report"></div><div class="branch">↓ 结果返回对话或关联工单</div><div id="review"></div>
+          </section>
+        </div>
+        <div class="follow-lane"><div id="follow"></div><p>自动预警触发后并行通知与跟进。分析完成后，结果更新到同一张工单。</p></div>
+        <article class="module-detail" id="module-detail" aria-labelledby="module-title"></article>
+        <div id="detail-status" class="sr-only" role="status"></div>
+        <noscript><p class="small">启用浏览器 JavaScript 后可切换场景和展开模块。</p></noscript>
+      </div>
+    </section>
+
+    <section class="section" id="acceptance" aria-labelledby="acceptance-title">
+      <div class="section-head"><h2 id="acceptance-title">验收设计</h2><p>展开查看输入与通过条件。</p></div>
+      <div class="acceptance-grid">
+        <details><summary>同样的问法，应该走不同的路径</summary><p><strong>输入</strong>　分别提问「下降多少」和「为何下降」。<br><strong>通过</strong>　前者给出可核实的周期差值，后者增加原因排查；范围无法确认时先澄清。</p></details>
+        <details><summary>降幅相同，核查建议随证据变化</summary><p><strong>输入</strong>　两组虚构数据的整体降幅一致，一组有拣货排队记录，一组有交接延迟记录。<br><strong>通过</strong>　报告说明各自的证据，并指向不同的核查环节和角色。</p></details>
+        <details><summary>有指标数据，缺原因证据</summary><p><strong>输入</strong>　两期订单与交运凭据齐全，本期仓内作业记录缺失。<br><strong>通过</strong>　保留已核实指标和分仓变化，原因标为待核查，并给出下一步和跟进角色。</p></details>
+        <details><summary>报告尚未完成，预警仍可跟进</summary><p><strong>输入</strong>　定时监控触发预警，同时延迟原因分析，并重复提交同一异常。<br><strong>通过</strong>　首次预警独立发出，同一异常只有一张活动工单，分析结果返回该工单。</p></details>
+      </div>
+    </section>
+  </main>
+  <footer><div class="wrap">匿名产品需求案例 · 图、流程示例及演示数据均用于说明产品设计</div></footer>
+  <script>
+    const modules = {
+      ask: {
+        title: '受理用户提问', description: '按用户需要的结果选择分析深度。',
+        input: '用户问题与可确认的业务范围', output: '已受理分析，或待补问题', handoff: '受理后进入数据查询；待补信息回当前对话',
+        steps: ['理解问题', '确认范围和周期', '受理或请用户补充'],
+        rules: ['用户可查指标、比较变化或排查原因。', '查询范围以用户获准范围为准。', '关键信息齐全才受理分析。', '“降了多少”走比较；“为什么降”走排查。', '周期比较使用可比的统计窗口。']
+      },
+      monitor: {
+        title: '定时监控检查', description: '先判断数据是否可用，再决定是否触发预警。',
+        input: '监控计划、范围和预警规则', output: '检查记录、预警事件或数据核查项', handoff: '预警触发后并行交给分析和工单跟进',
+        steps: ['确定统计窗口', '检查数据质量', '判断预警条件'],
+        rules: ['每次定时检查保留独立记录。', '同一次检查沿用既定数据范围与时点。', '数据可用且达到预警条件时才触发。', '数据尚未齐备时交数据人员核查。', '用两期准时交运率的百分点变化判断预警。']
+      },
+      data: {
+        title: '查询与质量检查', description: '让同一个数字可以按照同一份数据复算。',
+        input: '已受理任务、统计周期和数据版本', output: '校验后的指标或数据问题说明', handoff: '只查数交报告；可比较时按问题进入归因',
+        steps: ['锁定本次统计口径', '按订单计算', '判断结果能用到哪一级'],
+        rules: ['订单按承诺交运时间归入统计周期。', '预警复算沿用原监控数据版本；分仓应避免重复计单。', '任务受理后执行查询和数据质量检查。', '分仓明细不可用时，可保留独立核实的整体结果。', '准时交运率＝按承诺时间交齐的到期订单数 ÷ 符合口径的到期订单数。']
+      },
+      diagnosis: {
+        title: '归因分析', description: '先定位哪组贡献了降幅，再根据作业记录判断原因。',
+        input: '两期已核实的数据和可比较范围', output: '分组贡献、已核实原因及未决事项', handoff: '有可核实的缺项交知识补查；其余交报告',
+        steps: ['拆分总体变化', '按作业环节排查', '标记支持、排除或待查'],
+        rules: ['分组贡献说明变化集中在哪，原因判断还需当前证据。', '各组贡献加总应等于整体变化。', '用户追问原因或监控触发调查时排查作业记录。', '数据可能支持多个原因，未核实事项各自标明。', '将仓内表现变化和仓间订单占比变化分别核算。']
+      },
+      lookup: {
+        title: '补查知识与记录', description: '用业务资料定位可核查记录，再验证这一次的情况。',
+        input: '已明确的证据缺口或冲突', output: '新核实的当期记录，或暂无法核查的原因', handoff: '回归因分析更新判断，缺项保留待查',
+        steps: ['查阅已有操作资料', '定位可用当期记录', '返回核实结果'],
+        rules: ['历史记录可提供查证线索。', '结论只能引用本次经核实的资料。', '存在证据缺口且还有可用资料时才补查。', '无新增有效证据时保留原判断。', '按本次遍历的核查项计数，到达约定查询上限时收尾。']
+      },
+      report: {
+        title: '生成并校验报告', description: '同时交付可信结果和下一步行动。',
+        input: '已核实的数字、排查发现或无法分析的原因', output: '完整结论、部分结果或失败说明', handoff: '主动提问回当前对话；预警回关联工单',
+        steps: ['整理确认结果与待查项', '校对数值、来源与口径', '向原入口交付'],
+        rules: ['报告包括结论、依据、待查事项和负责角色。', '只有可回查且可复核的信息用于支持结论。', '分析结束或确定无法继续时生成报告。', '指标可信而原因未定时，仍可交付已核实的数字。', '两期变化统一以百分点展示。']
+      },
+      follow: {
+        title: '预警通知与工单跟进', description: '让处理动作和原因分析并行发生。',
+        input: '已触发预警、通知回执、负责人动作与分析结果', output: '通知记录、工单状态和复验安排', handoff: '更新关联工单，需复验时发起新分析',
+        steps: ['发送首次预警', '等待负责人认领', '到期未认领转交上级', '分析结束补充结果'],
+        rules: ['送达和认领是不同状态。', '同一持续异常复用已有工单。', '首次通知获回执后才开始认领计时。', '负责人已认领时取消尚未发送的升级提醒。', '升级时点按通知回执时间加约定时限计算。']
+      },
+      review: {
+        title: '人工复验与复盘', description: '让缺证据的任务有后续，也让同类问题能复用处理经验。',
+        input: '报告、责任人反馈与补充记录', output: '复验结论或经确认的历史记录', handoff: '业务人员确认后收录，复验结果回原任务',
+        steps: ['核对处理反馈', '比对复验结果', '记录确认后的经验'],
+        rules: ['可按同一口径再验结果。', '历史经验须经人工核对后收录。', '补齐证据或处置完成后可申请复验。', '若证据仍不足，则延续待查状态。', '同一异常的重复检查合并记录，避免将其计为多个独立案例。']
+      }
+    };
+
+    const scenarios = [
+      {label: '主动问原因', prompt: '“上周 A 仓为什么掉了？”', outcome: '确认所指指标和比较周期，查询后按作业证据排查，结果回当前对话。', path: ['ask', 'data', 'diagnosis', 'report'], first: 'ask'},
+      {label: '监控触发预警', prompt: '定时检查发现准时交运率下降', outcome: '确认达到预警条件后，同步启动分析和工单。报告完成前，值班人员可先认领。', path: ['monitor', 'data', 'diagnosis', 'report', 'follow'], first: 'monitor'},
+      {label: '记录不足', prompt: '分仓降幅可复算，交接记录仍不齐', outcome: '核对可能的补查线索后仍无法确认原因。报告保留经核实的降幅，并交给仓库负责人继续核查。', path: ['ask', 'data', 'diagnosis', 'lookup', 'report', 'review'], first: 'lookup'}
+    ];
+
+    const labels = ['事实', '约束', '触发条件', '推论', '计算'];
+    const detail = document.getElementById('module-detail');
+    const scenarioControls = document.getElementById('scenarios');
+    const scenarioResult = document.getElementById('scenario-result');
+    const status = document.getElementById('detail-status');
+    const moduleButtons = new Map();
+    const scenarioButtons = [];
+
+    function element(tag, text, className) {
+      const item = document.createElement(tag);
+      if (text) item.textContent = text;
+      if (className) item.className = className;
+      return item;
+    }
+
+    function definitionList(entries, className) {
+      const list = element('dl', '', className);
+      for (const [label, value] of entries) {
+        const row = element('div');
+        row.append(element('dt', label), element('dd', value));
+        list.append(row);
+      }
+      return list;
+    }
+
+    function openModule(key, announce = true) {
+      const current = modules[key];
+      for (const [id, button] of moduleButtons) button.setAttribute('aria-expanded', String(id === key));
+      const heading = element('h3', current.title);
+      heading.id = 'module-title';
+      const steps = element('ol', '', 'subflow');
+      for (const step of current.steps) steps.append(element('li', step));
+      const back = element('a', '返回流程', 'back-to-flow');
+      back.href = '#workflow';
+      detail.replaceChildren(heading, element('p', current.description, 'module-description'),
+        definitionList([['输入', current.input], ['输出', current.output], ['交接', current.handoff]], 'io'),
+        element('h4', '子流程'), steps,
+        element('h4', '业务规则'), definitionList(labels.map((label, index) => [label, current.rules[index]]), 'rules'),
+        back);
+      if (announce) status.textContent = '已展开' + current.title;
+    }
+
+    function selectScenario(index, announce = true) {
+      const scenario = scenarios[index];
+      scenarioButtons.forEach((button, position) => button.setAttribute('aria-pressed', String(index === position)));
+      for (const [key, button] of moduleButtons) button.classList.toggle('on-route', scenario.path.includes(key));
+      scenarioResult.replaceChildren(element('strong', scenario.prompt), document.createTextNode(scenario.outcome));
+      openModule(scenario.first, announce);
+    }
+
+    for (const [key, module] of Object.entries(modules)) {
+      const button = element('button', '', 'flow-step');
+      button.type = 'button';
+      button.setAttribute('aria-controls', 'module-detail');
+      const arrow = element('span', '›', 'open-mark');
+      arrow.setAttribute('aria-hidden', 'true');
+      const tooltip = element('span', '', 'tooltip');
+      tooltip.id = 'tip-' + key;
+      tooltip.setAttribute('role', 'tooltip');
+      tooltip.append(element('span', '输入　' + module.input), element('span', '输出　' + module.output));
+      button.setAttribute('aria-describedby', tooltip.id);
+      button.append(element('span', module.title), arrow);
+      const slot = document.getElementById(key);
+      slot.style.position = 'relative';
+      slot.append(button, tooltip);
+      button.addEventListener('click', () => {
+        openModule(key);
+        if (window.matchMedia('(max-width: 660px)').matches) detail.scrollIntoView({block: 'start'});
+      });
+      moduleButtons.set(key, button);
+    }
+
+    for (const [index, scenario] of scenarios.entries()) {
+      const button = element('button', scenario.label, 'scenario');
+      button.type = 'button';
+      button.setAttribute('aria-controls', 'scenario-result');
+      button.addEventListener('click', () => selectScenario(index));
+      scenarioControls.append(button);
+      scenarioButtons.push(button);
+    }
+
+    selectScenario(0, false);
+  </script>
+</body>
+</html>
